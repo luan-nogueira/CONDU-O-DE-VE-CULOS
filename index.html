@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSE Veículos & TST Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <section id="welcomeScreen" class="welcome-screen">
+    <div class="welcome-card">
+      <span>Sistema HSE</span>
+      <h1>HSE Veículos & TST Monitor</h1>
+      <p>Checklist de condução de veículos e avaliação mensal individual do TST com registros em tempo real.</p>
+      <button id="enterSystemBtn" class="btn primary" type="button">Entrar no sistema</button>
+    </div>
+  </section>
+
+  <div id="appShell" class="app hidden">
+    <header class="topbar">
+      <div>
+        <span class="pill">Enterprise HSE</span>
+        <h1>HSE Veículos & TST Monitor</h1>
+        <p>Firebase em tempo real • Sem fotos • Exportação Excel</p>
+      </div>
+      <button id="btnTheme" class="btn light" type="button">🌙</button>
+    </header>
+
+    <section class="summary">
+      <article><span>Checklists veículos</span><strong id="totalVeiculos">0</strong></article>
+      <article><span>Avaliações TST</span><strong id="totalTst">0</strong></article>
+      <article><span>Com alerta</span><strong id="totalAlertas">0</strong></article>
+      <article><span>Risco alto</span><strong id="totalRiscoAlto">0</strong></article>
+      <article><span>Última atualização</span><strong id="ultimaAtualizacao">--</strong></article>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="veiculo">🚗 Checklist Veículos</button>
+      <button class="tab" data-tab="tst">👷 Avaliação TST</button>
+      <button class="tab" data-tab="registros">📋 Registros</button>
+    </nav>
+
+    <main>
+      <section id="panel-veiculo" class="panel">
+        <h2 id="veiculoTitle">CHECKLIST TÉCNICO – CONDUÇÃO DE VEÍCULOS</h2>
+        <p class="muted">Objetivo: reduzir riscos de acidentes no deslocamento e no cliente.</p>
+        <form id="formVeiculo" class="form">
+          <div class="grid two">
+            <label>Data <input id="vData" type="datetime-local" required></label>
+            <label>Veículo <input id="vVeiculo" placeholder="Ex.: Fiat Strada ABC-1234" required></label>
+            <label>Condutor <input id="vCondutor" placeholder="Nome do condutor" required></label>
+            <label>Destino <input id="vDestino" placeholder="Cliente / destino" required></label>
+          </div>
+          <div class="box">
+            <h3>Tipo de deslocamento</h3>
+            <div class="options"><label><input type="radio" name="vTipo" value="Urbano"> Urbano</label><label><input type="radio" name="vTipo" value="Rodovia"> Rodovia</label></div>
+          </div>
+          <div id="veiculoChecklist"></div>
+          <div class="box">
+            <h3>Classificação do risco</h3>
+            <div class="options"><label><input type="radio" name="vRisco" value="Baixo"> Baixo</label><label><input type="radio" name="vRisco" value="Médio"> Médio</label><label><input type="radio" name="vRisco" value="Alto"> Alto</label></div>
+          </div>
+          <div id="vMsg" class="msg">Sistema pronto para uso.</div>
+          <div class="actions"><button id="cancelV" class="btn light hidden" type="button">Cancelar edição</button><button class="btn primary" type="submit">Salvar checklist</button></div>
+        </form>
+      </section>
+
+      <section id="panel-tst" class="panel hidden">
+        <h2 id="tstTitle">MODELO DE AVALIAÇÃO INDIVIDUAL DO TST (MENSAL)</h2>
+        <p class="muted">Objetivo: avaliar desempenho técnico, comportamento e contribuição para a prevenção.</p>
+        <form id="formTst" class="form">
+          <div class="grid two">
+            <label>Nome do TST <input id="tNome" required></label>
+            <label>Mês/Ano <input id="tMes" type="month" required></label>
+            <label>Supervisora HSE <input id="tSupervisora" required></label>
+            <div class="field"><strong>Tipo</strong><div class="options"><label><input type="radio" name="tTipo" value="Fixo"> Fixo</label><label><input type="radio" name="tTipo" value="Viajante"> Viajante</label></div></div>
+          </div>
+          <div class="box blue"><h3>1. Cumprimento de Metas (60%)</h3><div id="metas"></div></div>
+          <div class="box yellow"><h3>2. Comportamento Profissional (20%)</h3><div id="comportamento"></div></div>
+          <div class="box purple"><h3>3. Qualidade Técnica (20%)</h3><div id="qualidade"></div></div>
+          <div class="box"><h3>Resultado Final</h3><div class="options stack"><label><input type="radio" name="desempenho" value="Excelente"> Excelente</label><label><input type="radio" name="desempenho" value="Bom"> Bom</label><label><input type="radio" name="desempenho" value="Regular"> Regular</label><label><input type="radio" name="desempenho" value="Necessita melhoria"> Necessita melhoria</label></div><div class="grid three"><label>Pontos fortes do mês<textarea id="pFortes"></textarea></label><label>Pontos de melhoria<textarea id="pMelhoria"></textarea></label><label>Ações para próximo mês<textarea id="pAcoes"></textarea></label></div></div>
+          <div id="tMsg" class="msg">Sistema pronto para uso.</div>
+          <div class="actions"><button id="cancelT" class="btn light hidden" type="button">Cancelar edição</button><button class="btn primary" type="submit">Salvar avaliação</button></div>
+        </form>
+      </section>
+
+      <section id="panel-registros" class="panel hidden">
+        <h2>Registros em tempo real</h2>
+        <div class="filters"><input id="fBusca" placeholder="Buscar por nome, veículo, destino..."><select id="fTipo"><option value="">Todos</option><option value="veiculo">Veículos</option><option value="tst">Avaliação TST</option></select><select id="fStatus"><option value="">Todos</option><option>Baixo</option><option>Médio</option><option>Alto</option><option>Excelente</option><option>Bom</option><option>Regular</option><option>Necessita melhoria</option></select><button id="limparFiltros" class="btn light">Limpar</button></div>
+        <div class="actions"><button id="toggleCharts" class="btn primary">📊 Gráficos</button><button id="exportExcel" class="btn light">Exportar Excel</button></div>
+        <div id="charts" class="charts hidden"><div><h3>Registros por tipo</h3><canvas id="chartTipo"></canvas></div><div><h3>Risco dos veículos</h3><canvas id="chartRisco"></canvas></div></div>
+        <ul id="lista" class="records"></ul>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="modal"><div class="modalHead"><div><h3 id="modalTitle">Detalhes</h3><p id="modalSub"></p></div><button id="fechar" class="btn light">×</button></div><div id="modalBody"></div><div class="actions"><button id="editar" class="btn light">Editar</button><button id="excluir" class="btn danger">Excluir</button></div></dialog>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
